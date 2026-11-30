@@ -1,2 +1,11 @@
 # pseudo-SO
-Implementação de um pseudo-SO para o trabalho final da disciplina de Fundamentos de Sistemas Operacionais
+
+Esqueleto em C++17 para o trabalho final de Fundamentos de Sistemas Operacionais.
+
+## Compilar
+
+Requer `g++` e `make`:
+
+```sh
+make
+```
