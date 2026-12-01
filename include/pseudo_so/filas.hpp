@@ -18,7 +18,7 @@ namespace so {
 
         public:
         
-        bool enfileirar(so::Processo& processo);
+        bool enfileirar(so::Processo& processo, int instante_atual);
         so::Processo* desenfileirar(int prioridade);
         bool vazia(int prioridade); 
         int instante_entrada_cabeca(int prioridade);

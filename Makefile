@@ -13,13 +13,23 @@ EXEEXT :=
 endif
 
 TARGET := $(BUILD_DIR)/dispatcher$(EXEEXT)
+TEST_TARGET := $(BUILD_DIR)/test_dispatcher$(EXEEXT)
+TEST_SOURCES := tests/test_dispatcher.cpp src/dispatcher.cpp \
+	src/controlador_admissao.cpp src/escalonador.cpp src/filas.cpp \
+	src/gerenciador_memoria.cpp src/gerenciador_recursos.cpp
 
-.PHONY: all clean
+.PHONY: all test clean
 
 all: $(TARGET)
 
+test: $(TEST_TARGET)
+	$(TEST_TARGET)
+
 $(TARGET): $(SOURCES) $(HEADERS) | $(BUILD_DIR)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(SOURCES) -o $@
+
+$(TEST_TARGET): $(TEST_SOURCES) $(HEADERS) | $(BUILD_DIR)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(TEST_SOURCES) -o $@
 
 $(BUILD_DIR):
 ifeq ($(OS),Windows_NT)

@@ -4,9 +4,6 @@
 #include "pseudo_so/processo.hpp"
 #include "pseudo_so/filas.hpp"
 
-#include <queue>
-#include <unordered_set>
-
 namespace so { 
         struct escalonador {
         private:
@@ -15,14 +12,15 @@ namespace so {
         public:
         so::Processo* processo_executando_atual = nullptr;
 
-        int instante_atual = 0;
         int tempo_executando_atual = 0;
-        void liberar_cpu();
+        void liberar_cpu(int instante_atual);
         
-        void ajeitar_filas();
-        void passar_tempo();
-        bool verificar_termino();
-        bool limite_execucao_atingido();
+        bool adicionar(so::Processo& processo, int instante_atual);
+        void ajeitar_filas(int instante_atual);
+        so::Processo* preparar_tick(int instante_atual);
+        void executar_unidade_cpu();
+        bool verificar_termino(int instante_atual);
+        bool limite_execucao_atingido(int instante_atual);
 
         so::Processo* alocar();
 

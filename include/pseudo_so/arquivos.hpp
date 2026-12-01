@@ -45,11 +45,6 @@ struct ConfiguracaoDisco {
     std::vector<OperacaoArquivo> operacoes;
 };
 
-// Lê o segundo arquivo de entrada (files.txt). Lança std::runtime_error se o
-// arquivo estiver mal formatado ou se os segmentos iniciais forem inválidos.
-ConfiguracaoDisco ler_arquivo_operacoes(const std::string& caminho);
-ConfiguracaoDisco ler_arquivo_operacoes(std::istream& entrada);
-
 class SistemaArquivos {
 public:
     explicit SistemaArquivos(const ConfiguracaoDisco& configuracao);

@@ -1,6 +1,6 @@
 #include "pseudo_so/filas.hpp"
 
-bool so::Filas::enfileirar(so::Processo& processo) {
+bool so::Filas::enfileirar(so::Processo& processo, int instante_atual) {
             if (processos_prontos.size() == so::limite_processos) {
                 std::cerr << "Limite de processos atingido" << std::endl;
                 return false;
@@ -19,6 +19,7 @@ bool so::Filas::enfileirar(so::Processo& processo) {
             }
             
             processos_prontos.insert(processo.id);
+            processo.instante_entrou_fila = instante_atual;
 
             if(prioridade == 0){
                 fila_tempo_real.push(&processo);
