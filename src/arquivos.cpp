@@ -141,6 +141,16 @@ std::string prefixo(const so::OperacaoArquivo& operacao) {
     return "O processo " + std::to_string(operacao.pid);
 }
 
+// Procura o processo pelo PID; nullptr indica que ele não existe.
+const so::Processo* buscar_processo(const std::vector<so::Processo>& processos, int pid) {
+    for (const auto& processo : processos) {
+        if (processo.id == pid) {
+            return &processo;
+        }
+    }
+    return nullptr;
+}
+
 } // namespace
 
 namespace so {
@@ -209,6 +219,17 @@ SistemaArquivos::SistemaArquivos(const ConfiguracaoDisco& configuracao)
     }
 }
 
+ResultadoOperacao SistemaArquivos::executar(const OperacaoArquivo& operacao,
+                                            const Processo* processo) {
+    if (processo == nullptr) {
+        return {false, prefixo(operacao) + " não existe."};
+    }
+    if (operacao.codigo == CodigoOperacao::criar) {
+        return criar(operacao, *processo);
+    }
+    return deletar(operacao, *processo);
+}
+
 ResultadoOperacao SistemaArquivos::criar(const OperacaoArquivo& operacao,
                                          const Processo& processo) {
     std::string nome(1, operacao.nome);
@@ -236,6 +257,29 @@ ResultadoOperacao SistemaArquivos::criar(const OperacaoArquivo& operacao,
                       descrever_blocos(inicio, operacao.quantidade_blocos) + ")."};
 }
 
+ResultadoOperacao SistemaArquivos::deletar(const OperacaoArquivo& operacao,
+                                           const Processo& processo) {
+    std::string nome(1, operacao.nome);
+
+    auto encontrado = arquivos_.find(operacao.nome);
+    if (encontrado == arquivos_.end()) {
+        return {false, prefixo(operacao) + " não pode deletar o arquivo " + nome +
+                           " porque ele não existe."};
+    }
+
+    // Tempo real apaga qualquer arquivo; usuário só apaga os que ele criou.
+    // Arquivos que já estavam no disco têm dono sem_dono, logo só tempo real os apaga.
+    const EntradaArquivo& arquivo = encontrado->second;
+    if (!eh_tempo_real(processo) && arquivo.pid_dono != processo.id) {
+        return {false, prefixo(operacao) + " não pode deletar o arquivo " + nome +
+                           " porque não foi ele quem o criou."};
+    }
+
+    preencher(arquivo.primeiro_bloco, arquivo.quantidade_blocos, bloco_livre);
+    arquivos_.erase(encontrado);
+    return {true, prefixo(operacao) + " deletou o arquivo " + nome + "."};
+}
+
 // First-fit: percorre o disco a partir do bloco 0 contando blocos livres
 // consecutivos e para no primeiro trecho com tamanho suficiente.
 int SistemaArquivos::buscar_primeiro_espaco(int quantidade_blocos) const {
@@ -255,6 +299,23 @@ void SistemaArquivos::preencher(int primeiro_bloco, int quantidade_blocos, char 
     for (int bloco = primeiro_bloco; bloco < primeiro_bloco + quantidade_blocos; ++bloco) {
         blocos_[bloco] = valor;
     }
+}
+
+// Relatório no formato do enunciado: uma entrada por operação, depois o mapa.
+void SistemaArquivos::executar_todas(const std::vector<OperacaoArquivo>& operacoes,
+                                     const std::vector<Processo>& processos,
+                                     std::ostream& saida) {
+    saida << "Sistema de arquivos =>\n";
+    int numero = 1;
+    for (const auto& operacao : operacoes) {
+        ResultadoOperacao resultado =
+            executar(operacao, buscar_processo(processos, operacao.pid));
+        saida << "Operação " << numero++ << " => "
+              << (resultado.sucesso ? "Sucesso" : "Falha") << '\n'
+              << resultado.mensagem << '\n';
+    }
+    saida << '\n';
+    imprimir_mapa(saida);
 }
 
 void SistemaArquivos::imprimir_mapa(std::ostream& saida) const {
