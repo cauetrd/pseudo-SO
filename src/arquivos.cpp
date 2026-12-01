@@ -2,6 +2,7 @@
 
 #include <cctype>
 #include <fstream>
+#include <ostream>
 #include <sstream>
 #include <stdexcept>
 
@@ -164,6 +165,57 @@ ConfiguracaoDisco ler_arquivo_operacoes(std::istream& entrada) {
         configuracao.operacoes.push_back(interpretar_operacao(linha, numero_linha));
     }
     return configuracao;
+}
+
+
+SistemaArquivos::SistemaArquivos(const ConfiguracaoDisco& configuracao)
+    : blocos_(configuracao.quantidade_blocos, bloco_livre) {
+    // Grava no disco os arquivos que já existiam antes da execução,
+    // conferindo que cada um cabe no disco e não invade outro arquivo.
+    for (const auto& [nome, arquivo] : configuracao.arquivos_iniciais) {
+        int fim = arquivo.primeiro_bloco + arquivo.quantidade_blocos;
+        if (arquivo.primeiro_bloco < 0 || arquivo.quantidade_blocos <= 0 ||
+            fim > static_cast<int>(blocos_.size())) {
+            throw std::runtime_error(std::string("arquivo ") + nome + " fora do disco");
+        }
+        for (int bloco = arquivo.primeiro_bloco; bloco < fim; ++bloco) {
+            if (blocos_[bloco] != bloco_livre) {
+                throw std::runtime_error(std::string("arquivo ") + nome +
+                                         " sobrepoe outro arquivo");
+            }
+        }
+        preencher(arquivo.primeiro_bloco, arquivo.quantidade_blocos, nome);
+        arquivos_[nome] = arquivo;
+    }
+}
+
+// First-fit: percorre o disco a partir do bloco 0 contando blocos livres
+// consecutivos e para no primeiro trecho com tamanho suficiente.
+int SistemaArquivos::buscar_primeiro_espaco(int quantidade_blocos) const {
+    int livres_seguidos = 0;
+    for (int bloco = 0; bloco < static_cast<int>(blocos_.size()); ++bloco) {
+        livres_seguidos = (blocos_[bloco] == bloco_livre) ? livres_seguidos + 1 : 0;
+        if (livres_seguidos == quantidade_blocos) {
+            return bloco - quantidade_blocos + 1;
+        }
+    }
+    return -1;
+}
+
+// Grava `valor` em um intervalo contíguo: o nome do arquivo ao criar,
+// ou bloco_livre ao deletar.
+void SistemaArquivos::preencher(int primeiro_bloco, int quantidade_blocos, char valor) {
+    for (int bloco = primeiro_bloco; bloco < primeiro_bloco + quantidade_blocos; ++bloco) {
+        blocos_[bloco] = valor;
+    }
+}
+
+void SistemaArquivos::imprimir_mapa(std::ostream& saida) const {
+    saida << "Mapa de ocupação do disco:\n";
+    for (std::size_t bloco = 0; bloco < blocos_.size(); ++bloco) {
+        saida << (bloco > 0 ? " " : "") << blocos_[bloco];
+    }
+    saida << '\n';
 }
 
 } // namespace so
