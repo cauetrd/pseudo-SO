@@ -14,12 +14,26 @@ endif
 
 TARGET := $(BUILD_DIR)/dispatcher$(EXEEXT)
 
-.PHONY: all clean
+# Testes do sistema de arquivos: todas as fontes menos o main do despachante
+TEST_SOURCES := tests/teste_arquivos.cpp $(filter-out src/main.cpp,$(SOURCES))
+TEST_TARGET := $(BUILD_DIR)/teste_arquivos$(EXEEXT)
+
+.PHONY: all clean teste
 
 all: $(TARGET)
 
 $(TARGET): $(SOURCES) $(HEADERS) | $(BUILD_DIR)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(SOURCES) -o $@
+
+$(TEST_TARGET): $(TEST_SOURCES) $(HEADERS) | $(BUILD_DIR)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(TEST_SOURCES) -o $@
+
+teste: $(TEST_TARGET)
+ifeq ($(OS),Windows_NT)
+	.\$(BUILD_DIR)\teste_arquivos$(EXEEXT)
+else
+	./$(TEST_TARGET)
+endif
 
 $(BUILD_DIR):
 ifeq ($(OS),Windows_NT)
