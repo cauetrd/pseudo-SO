@@ -2,6 +2,7 @@
 #define PSEUDO_SO_ESCALONADOR_HPP
 
 #include "pseudo_so/processo.hpp"
+#include "pseudo_so/filas.hpp"
 
 #include <queue>
 #include <unordered_set>
