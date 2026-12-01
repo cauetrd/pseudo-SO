@@ -121,6 +121,26 @@ so::OperacaoArquivo interpretar_operacao(const std::string& linha, int numero_li
     return operacao;
 }
 
+// Texto da mensagem de sucesso: "bloco 4" ou "blocos 0, 1 e 2".
+std::string descrever_blocos(int primeiro_bloco, int quantidade_blocos) {
+    if (quantidade_blocos == 1) {
+        return "bloco " + std::to_string(primeiro_bloco);
+    }
+    std::string texto = "blocos ";
+    for (int i = 0; i < quantidade_blocos; ++i) {
+        if (i > 0) {
+            texto += (i == quantidade_blocos - 1) ? " e " : ", ";
+        }
+        texto += std::to_string(primeiro_bloco + i);
+    }
+    return texto;
+}
+
+// Início comum de todas as mensagens: "O processo <pid>".
+std::string prefixo(const so::OperacaoArquivo& operacao) {
+    return "O processo " + std::to_string(operacao.pid);
+}
+
 } // namespace
 
 namespace so {
@@ -187,6 +207,33 @@ SistemaArquivos::SistemaArquivos(const ConfiguracaoDisco& configuracao)
         preencher(arquivo.primeiro_bloco, arquivo.quantidade_blocos, nome);
         arquivos_[nome] = arquivo;
     }
+}
+
+ResultadoOperacao SistemaArquivos::criar(const OperacaoArquivo& operacao,
+                                         const Processo& processo) {
+    std::string nome(1, operacao.nome);
+
+    if (operacao.quantidade_blocos <= 0) {
+        return {false, prefixo(operacao) + " não pode criar o arquivo " + nome +
+                           " (quantidade de blocos inválida)."};
+    }
+    if (arquivos_.count(operacao.nome) != 0) {
+        return {false, prefixo(operacao) + " não pode criar o arquivo " + nome +
+                           " (já existe um arquivo com esse nome)."};
+    }
+
+    int inicio = buscar_primeiro_espaco(operacao.quantidade_blocos);
+    if (inicio < 0) {
+        return {false, prefixo(operacao) + " não pode criar o arquivo " + nome +
+                           " (falta de espaço)."};
+    }
+
+    // Qualquer processo (tempo real ou usuário) pode criar, se houver espaço.
+    // Quem criou vira o dono, o que importa na hora de deletar.
+    preencher(inicio, operacao.quantidade_blocos, operacao.nome);
+    arquivos_[operacao.nome] = {inicio, operacao.quantidade_blocos, processo.id};
+    return {true, prefixo(operacao) + " criou o arquivo " + nome + " (" +
+                      descrever_blocos(inicio, operacao.quantidade_blocos) + ")."};
 }
 
 // First-fit: percorre o disco a partir do bloco 0 contando blocos livres
