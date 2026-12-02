@@ -42,16 +42,26 @@ const so::Processo* buscar_processo(const std::vector<so::Processo>& processos, 
 
 namespace so {
 
-SistemaArquivos::SistemaArquivos(const ConfiguracaoDisco& configuracao)
-    : blocos_(configuracao.quantidade_blocos, bloco_livre) {
+SistemaArquivos::SistemaArquivos(const ConfiguracaoDisco& configuracao) {
+    if (configuracao.quantidade_blocos <= 0) {
+        throw std::runtime_error(
+            "quantidade de blocos do disco deve ser positiva");
+    }
+    blocos_.assign(
+        static_cast<std::size_t>(configuracao.quantidade_blocos),
+        bloco_livre);
+
     // Grava no disco os arquivos que já existiam antes da execução,
     // conferindo que cada um cabe no disco e não invade outro arquivo.
     for (const auto& [nome, arquivo] : configuracao.arquivos_iniciais) {
-        int fim = arquivo.primeiro_bloco + arquivo.quantidade_blocos;
+        const int blocos_no_disco = static_cast<int>(blocos_.size());
         if (arquivo.primeiro_bloco < 0 || arquivo.quantidade_blocos <= 0 ||
-            fim > static_cast<int>(blocos_.size())) {
+            arquivo.primeiro_bloco > blocos_no_disco ||
+            arquivo.quantidade_blocos >
+                blocos_no_disco - arquivo.primeiro_bloco) {
             throw std::runtime_error(std::string("arquivo ") + nome + " fora do disco");
         }
+        const int fim = arquivo.primeiro_bloco + arquivo.quantidade_blocos;
         for (int bloco = arquivo.primeiro_bloco; bloco < fim; ++bloco) {
             if (blocos_[bloco] != bloco_livre) {
                 throw std::runtime_error(std::string("arquivo ") + nome +

@@ -131,8 +131,11 @@ bool lanca_erro(const std::string& conteudo) {
 }
 
 void testar_entrada_invalida() {
+    verificar(lanca_erro("0\n0\n"), "disco sem blocos");
     verificar(lanca_erro("10\n2\nX, 0, 3\nY, 2, 1\n"), "segmentos sobrepostos");
     verificar(lanca_erro("10\n1\nX, 8, 5\n"), "segmento fora do disco");
+    verificar(lanca_erro("10\n1\nX, 2147483647, 2\n"),
+              "segmento extremo sem overflow");
     verificar(lanca_erro("10\n0\n0, 7, A\n"), "codigo de operacao invalido");
     verificar(lanca_erro("10\n0\n0, 0, A\n"), "criacao sem quantidade de blocos");
 }
