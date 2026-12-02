@@ -51,6 +51,11 @@ bool so::escalonador::limite_execucao_atingido(int instante_atual) {
     if (processo_executando_atual != nullptr &&
         processo_executando_atual->prioridade_atual > 0 &&
         tempo_executando_atual >= so::quantum) {
+        // Ao consumir todo o quantum, um processo de usuario retorna em uma
+        // fila de menor prioridade. A ultima fila permanece no nivel 3.
+        if (processo_executando_atual->prioridade_atual < 3) {
+            ++processo_executando_atual->prioridade_atual;
+        }
         liberar_cpu(instante_atual);
         return true;
     }
