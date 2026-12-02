@@ -1,5 +1,6 @@
 // Testes do módulo de arquivos, só com a biblioteca padrão.
-// Rodar com: make teste
+// Rodar com: make test_arquivos
+#include "parsers/input_parser.hpp"
 #include "pseudo_so/arquivos.hpp"
 
 #include <iostream>
@@ -38,14 +39,14 @@ so::OperacaoArquivo deletar(int pid, char nome) {
 // Disco do enunciado: 10 blocos, X em 0-1, Y em 3, Z em 5-7.
 so::SistemaArquivos disco_do_enunciado() {
     std::istringstream entrada("10\n3\nX, 0, 2\nY, 3, 1\nZ, 5, 3\n");
-    return so::SistemaArquivos(so::ler_arquivo_operacoes(entrada));
+    return so::SistemaArquivos(so::parsers::ler_arquivo_operacoes(entrada));
 }
 
 void testar_leitura() {
     std::istringstream entrada(
         "10\r\n3\r\nX, 0, 2\r\nY, 3, 1\r\nZ, 5, 3\r\n"
         "0, 0, A, 5\r\n0, 1, X\r\n");
-    auto configuracao = so::ler_arquivo_operacoes(entrada);
+    auto configuracao = so::parsers::ler_arquivo_operacoes(entrada);
 
     verificar(configuracao.quantidade_blocos == 10, "le quantidade de blocos");
     verificar(configuracao.arquivos_iniciais.size() == 3, "le 3 arquivos iniciais");
@@ -59,7 +60,7 @@ void testar_exemplo_do_enunciado() {
     std::istringstream entrada(
         "10\n3\nX, 0, 2\nY, 3, 1\nZ, 5, 3\n"
         "0, 0, A, 5\n0, 1, X\n2, 0, B, 2\n0, 0, D, 3\n1, 0, E, 2\n");
-    auto configuracao = so::ler_arquivo_operacoes(entrada);
+    auto configuracao = so::parsers::ler_arquivo_operacoes(entrada);
     so::SistemaArquivos sistema(configuracao);
     std::vector<so::Processo> processos{novo_processo(0, 0), novo_processo(1, 0)};
 
@@ -122,7 +123,7 @@ void testar_criacao_invalida() {
 bool lanca_erro(const std::string& conteudo) {
     try {
         std::istringstream entrada(conteudo);
-        so::SistemaArquivos sistema(so::ler_arquivo_operacoes(entrada));
+        so::SistemaArquivos sistema(so::parsers::ler_arquivo_operacoes(entrada));
     } catch (const std::runtime_error&) {
         return true;
     }
