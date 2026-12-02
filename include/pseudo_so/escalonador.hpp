@@ -22,7 +22,7 @@ namespace so {
         bool verificar_termino(int instante_atual);
         bool limite_execucao_atingido(int instante_atual);
 
-        so::Processo* alocar();
+        so::Processo* selecionar_proximo();
 
     };
 

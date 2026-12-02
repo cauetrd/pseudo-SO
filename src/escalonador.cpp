@@ -57,7 +57,7 @@ bool so::escalonador::limite_execucao_atingido(int instante_atual) {
     return false;
 }
 
-so::Processo* so::escalonador::alocar() {
+so::Processo* so::escalonador::selecionar_proximo() {
     for (int prioridade = 0; prioridade <= 3; ++prioridade) {
         if (!filas.vazia(prioridade)) {
             processo_executando_atual = filas.desenfileirar(prioridade);
@@ -77,7 +77,7 @@ so::Processo* so::escalonador::preparar_tick(int instante_atual) {
     ajeitar_filas(instante_atual);
 
     if (cpu_livre) {
-        return alocar();
+        return selecionar_proximo();
     }
     return nullptr;
 }

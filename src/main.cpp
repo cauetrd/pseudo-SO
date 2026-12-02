@@ -24,6 +24,7 @@ int main(int argc, char* argv[]) {
         argc > 3 ? argv[3] : "input_files/string.txt";
 
     try {
+        // os parsers validam os arquivos antes de iniciar qualquer simulação
         const so::parsers::ResultadoLeituraProcessos leitura_processos =
             so::parsers::ler_arquivo_processos(caminho_processos);
         if (!leitura_processos.sucesso) {
@@ -40,11 +41,17 @@ int main(int argc, char* argv[]) {
             throw std::runtime_error(leitura_strings.mensagem);
         }
 
+
+        // instanciando o sistema de arquivos e o despachante
+
         so::SistemaArquivos sistema_arquivos(configuracao_disco);
 
         so::dispatcher despachante;
         std::vector<so::Processo> processos_para_arquivos;
         processos_para_arquivos.reserve(leitura_processos.processos.size());
+
+        // o dispatcher mantém os processos da simulaçã essa cópia fornece os dados ao sistema de arquivos
+        
         for (std::size_t i = 0; i < leitura_processos.processos.size(); ++i) {
             const so::parsers::DadosProcessoEntrada& processo =
                 leitura_processos.processos[i];
@@ -56,10 +63,12 @@ int main(int argc, char* argv[]) {
                 processo.working_set,
                 processo.recursos,
                 leitura_strings.referencias_por_pid[i]);
+
             if (criado.pid != processo.pid) {
                 throw std::logic_error(
                     "PID do despachante divergiu do PID de entrada");
             }
+
             processos_para_arquivos.emplace_back(
                 processo.pid,
                 processo.prioridade,
@@ -72,12 +81,17 @@ int main(int argc, char* argv[]) {
                 processo.recursos.dispositivos_sata > 0);
         }
 
+        // primeiro executa a simulação de CPU e memória; depois processa as operações de disco
+
         despachante.executar(std::cout);
         sistema_arquivos.executar_todas(
             configuracao_disco.operacoes,
             processos_para_arquivos,
             std::cout);
         sistema_arquivos.imprimir_mapa(std::cout);
+
+        
+        // consulta as faltas por PID para reportar inclusive processos sem faltas
 
         const std::map<int, int> faltas =
             despachante.consultar_faltas_por_pid();
