@@ -152,3 +152,9 @@ make test_arquivos
   parcial e espera circular.
 - Arquivos permanecem no disco após o término dos processos. Processos de
   tempo real podem excluir qualquer arquivo; usuários, apenas os que criaram.
+
+## Alteração pós apresentação
+
+Um working set acima da capacidade da partição (8 páginas para tempo real,
+12 para usuários) faz o processo ser ignorado; a linha ainda reserva seu PID,
+mantendo os PIDs seguintes e a correspondência com as linhas de referências.

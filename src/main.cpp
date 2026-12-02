@@ -69,16 +69,18 @@ int main(int argc, char* argv[]) {
                     "PID do despachante divergiu do PID de entrada");
             }
 
-            processos_para_arquivos.emplace_back(
-                processo.pid,
-                processo.prioridade,
-                processo.tempo_cpu,
-                processo.instante_inicializacao,
-                processo.working_set,
-                processo.recursos.impressoras > 0,
-                processo.recursos.scanners > 0,
-                processo.recursos.modems > 0,
-                processo.recursos.dispositivos_sata > 0);
+            if (processo.working_set_valido) {
+                processos_para_arquivos.emplace_back(
+                    processo.pid,
+                    processo.prioridade,
+                    processo.tempo_cpu,
+                    processo.instante_inicializacao,
+                    processo.working_set,
+                    processo.recursos.impressoras > 0,
+                    processo.recursos.scanners > 0,
+                    processo.recursos.modems > 0,
+                    processo.recursos.dispositivos_sata > 0);
+            }
         }
 
         // primeiro executa a simulação de CPU e memória; depois processa as operações de disco
@@ -98,6 +100,11 @@ int main(int argc, char* argv[]) {
         std::cout << "Numero de faltas de paginas por processo:\n";
         for (const so::parsers::DadosProcessoEntrada& processo :
              leitura_processos.processos) {
+            if (!processo.working_set_valido) {
+                std::cout << "P" << processo.pid
+                          << ": processo ignorado: exigiu memória impossível\n";
+                continue;
+            }
             const auto total = faltas.find(processo.pid);
             std::cout << "P" << processo.pid << " = "
                       << (total == faltas.end() ? 0 : total->second)

@@ -308,9 +308,11 @@ void testar_parsers_e_entradas_invalidas() {
         so::parsers::ler_arquivo_processos("input_files/processes.txt");
     const auto strings = so::parsers::ler_arquivo_strings(
         "input_files/string.txt", processos.processos.size());
-    verificar(processos.sucesso && processos.processos.size() == 2,
+    verificar(processos.sucesso && !processos.processos.empty(),
               "arquivo de processos do exemplo e lido");
-    verificar(strings.sucesso && strings.referencias_por_pid.size() == 2,
+    verificar(strings.sucesso &&
+                  strings.referencias_por_pid.size() ==
+                      processos.processos.size(),
               "arquivo de strings do exemplo e lido");
 
     const std::string caminho_processos = "build/processos_invalidos.txt";
@@ -337,6 +339,47 @@ void testar_parsers_e_entradas_invalidas() {
     verificar(!so::parsers::ler_arquivo_processos(
                    "build/arquivo_inexistente.txt").sucesso,
               "arquivo de entrada inexistente gera erro controlado");
+
+    const std::string caminho_processos_grandes =
+        "build/processos_working_set_grande.txt";
+    {
+        std::ofstream arquivo(caminho_processos_grandes);
+        arquivo << "0, 1, 1, 13, 0, 0, 0, 0\n"
+                << "0, 1, 1, 1, 0, 0, 0, 0\n";
+    }
+    const auto processos_grandes =
+        so::parsers::ler_arquivo_processos(caminho_processos_grandes);
+    std::remove(caminho_processos_grandes.c_str());
+    verificar(processos_grandes.sucesso &&
+                  processos_grandes.processos.size() == 2 &&
+                  processos_grandes.processos[0].pid == 0 &&
+                  !processos_grandes.processos[0].working_set_valido &&
+                  processos_grandes.processos[1].pid == 1 &&
+                  processos_grandes.processos[1].working_set_valido,
+              "working set acima do limite e ignorado sem renumerar PIDs");
+
+    if (processos_grandes.sucesso) {
+        so::dispatcher despachante;
+        const auto ignorado = despachante.criar_processo(
+            processos_grandes.processos[0].instante_inicializacao,
+            processos_grandes.processos[0].prioridade,
+            processos_grandes.processos[0].tempo_cpu,
+            processos_grandes.processos[0].working_set,
+            processos_grandes.processos[0].recursos,
+            {});
+        const auto valido = despachante.criar_processo(
+            processos_grandes.processos[1].instante_inicializacao,
+            processos_grandes.processos[1].prioridade,
+            processos_grandes.processos[1].tempo_cpu,
+            processos_grandes.processos[1].working_set,
+            processos_grandes.processos[1].recursos,
+            {});
+        verificar(ignorado.pid == 0 && valido.pid == 1 &&
+                      estado_igual(
+                          despachante, 0,
+                          so::EstadoProcessoControlado::rejeitado),
+                  "processo ignorado reserva o PID original no despachante");
+    }
 }
 
 } // namespace

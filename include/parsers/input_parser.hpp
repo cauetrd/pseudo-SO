@@ -16,6 +16,7 @@ struct DadosProcessoEntrada {
     int prioridade;
     int tempo_cpu;
     int working_set;
+    bool working_set_valido;
     RequisicaoRecursos recursos;
 };
 

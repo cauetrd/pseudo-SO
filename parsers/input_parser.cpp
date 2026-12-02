@@ -106,7 +106,7 @@ ResultadoLeituraProcessos ler_arquivo_processos(const std::string& caminho) {
             campos[4], campos[5], campos[6], campos[7]};
         if (campos[0] < 0 || prioridade < 0 || prioridade > 3 ||
             campos[2] <= 0 || campos[3] <= 0 ||
-            campos[3] > capacidade || !recursos_validos(prioridade, recursos)) {
+            !recursos_validos(prioridade, recursos)) {
             return {false,
                     "valores invalidos na linha " +
                         std::to_string(numero_linha),
@@ -119,6 +119,7 @@ ResultadoLeituraProcessos ler_arquivo_processos(const std::string& caminho) {
             prioridade,
             campos[2],
             campos[3],
+            campos[3] <= capacidade,
             recursos});
     }
 
